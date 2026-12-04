@@ -1,0 +1,339 @@
+
+openapi: 3.0.3
+
+info:
+  title: Chubb Policy Management BFF API
+  description: Policy Management Service for Chubb APAC
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+tags:
+  - name: Policies
+    description: Policy management operations
+
+paths:
+
+  /api/v1/policies:
+
+    get:
+      tags:
+        - Policies
+      summary: Get all policies
+      operationId: getPolicies
+
+      parameters:
+
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            default: createdAt,desc
+            example: createdAt,desc
+
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PolicyStatus'
+
+        - name: lineOfBusiness
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/LineOfBusiness'
+
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+
+        - name: effectiveDateFrom
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+
+        - name: effectiveDateTo
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+
+      responses:
+
+        '200':
+          description: Policies retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyPage'
+
+        '400':
+          description: Invalid request parameters
+
+        '500':
+          description: Internal server error
+
+  /api/v1/policies/{id}:
+
+    get:
+      tags:
+        - Policies
+      summary: Get policy by ID
+      operationId: getPolicyById
+
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+
+      responses:
+
+        '200':
+          description: Policy retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+
+        '404':
+          description: Policy not found
+
+        '500':
+          description: Internal server error
+
+  /api/v1/policies/flag:
+
+    patch:
+      tags:
+        - Policies
+      summary: Bulk flag policies for review
+      operationId: flagPolicies
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkFlagRequest'
+
+      responses:
+
+        '200':
+          description: Policies flagged successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkFlagResponse'
+
+        '400':
+          description: Invalid request
+
+        '500':
+          description: Internal server error
+
+  /api/v1/policies/summary:
+
+    get:
+      tags:
+        - Policies
+      summary: Get policy summary
+      operationId: getPolicySummary
+
+      responses:
+
+        '200':
+          description: Policy summary retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicySummary'
+
+        '500':
+          description: Internal server error
+
+components:
+
+  schemas:
+
+    PolicyStatus:
+      type: string
+      enum:
+        - Active
+        - Expired
+        - Pending
+        - Cancelled
+
+    LineOfBusiness:
+      type: string
+      enum:
+        - Property
+        - Casualty
+        - A&H
+        - Marine
+
+    Policy:
+
+      type: object
+
+      properties:
+
+        id:
+          type: string
+          format: uuid
+
+        policyNumber:
+          type: string
+
+        policyholderName:
+          type: string
+
+        lineOfBusiness:
+          $ref: '#/components/schemas/LineOfBusiness'
+
+        premiumAmount:
+          type: number
+          format: double
+
+        currency:
+          type: string
+
+        status:
+          $ref: '#/components/schemas/PolicyStatus'
+
+        effectiveDate:
+          type: string
+          format: date
+
+        expiryDate:
+          type: string
+          format: date
+
+        region:
+          type: string
+
+        underwriter:
+          type: string
+
+        flaggedForReview:
+          type: boolean
+
+        createdAt:
+          type: string
+          format: date-time
+
+        updatedAt:
+          type: string
+          format: date-time
+
+    PolicyPage:
+
+      type: object
+
+      properties:
+
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Policy'
+
+        page:
+          type: integer
+
+        size:
+          type: integer
+
+        totalElements:
+          type: integer
+          format: int64
+
+        totalPages:
+          type: integer
+
+    BulkFlagRequest:
+
+      type: object
+
+      required:
+        - policyIds
+
+      properties:
+
+        policyIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+
+    BulkFlagResponse:
+
+      type: object
+
+      properties:
+
+        flaggedCount:
+          type: integer
+
+        message:
+          type: string
+
+    PolicySummary:
+
+      type: object
+
+      properties:
+
+        totalPolicies:
+          type: integer
+          format: int64
+
+        countsByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+
+        premiumByLineOfBusiness:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+
+        expiringSoonCount:
+          type: integer
+          format: int64
