@@ -1,5 +1,5 @@
 
-# Chubb Policy Management BFF Service
+# Policy Management BFF Service
 
 ## 1. Project Overview
 
